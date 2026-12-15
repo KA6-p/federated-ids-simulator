@@ -1,0 +1,10 @@
+# raw data and the big sample: too large for GitHub
+data/raw/
+data/sample.csv
+
+# Python junk
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.ipynb_checkpoints/
