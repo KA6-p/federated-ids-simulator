@@ -25,3 +25,28 @@ def accuracy_curves(histories, title="Test accuracy per round"):
     ax.legend()
     fig.tight_layout()
     return fig
+
+
+
+def confusion_fig(cm, title="Confusion matrix"):
+    fig, ax = plt.subplots(figsize=(4, 3.5))
+    ax.imshow(cm, cmap="Blues")
+    labels = ["Benign", "Attack"]
+    ax.set_xticks([0, 1]); ax.set_xticklabels(labels)
+    ax.set_yticks([0, 1]); ax.set_yticklabels(labels)
+    ax.set_xlabel("Predicted"); ax.set_ylabel("True"); ax.set_title(title)
+    for i in range(2):
+        for j in range(2):
+            ax.text(j, i, f"{cm[i, j]}", ha="center", va="center",
+                    color="white" if cm[i, j] > cm.max() / 2 else "black")
+    fig.tight_layout()
+    return fig
+
+
+def client_sizes_fig(sizes):
+    fig, ax = plt.subplots(figsize=(5, 3.5))
+    ax.bar([f"C{i + 1}" for i in range(len(sizes))], sizes)
+    ax.set_ylabel("Training rows")
+    ax.set_title("Data per client")
+    fig.tight_layout()
+    return fig

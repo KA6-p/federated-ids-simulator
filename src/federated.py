@@ -64,6 +64,7 @@ class FederatedSimulator:
 
         # Federated scaling: the server only sees (n, mean, var) from each client
         scaler = FederatedScaler().fit([c.stats() for c in self.clients])
+        self.scaler = scaler        # kept so the app can scale new flows
         for c in self.clients:
             c.apply_scaler(scaler)
 
