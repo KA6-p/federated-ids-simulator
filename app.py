@@ -123,11 +123,16 @@ with tab2:
                          **compute_metrics(yt, cen.model.predict(cen.X_test))})
             bar.progress((i + 1) / len(seeds))
 
-        st.pyplot(accuracy_curves(hist, "Test accuracy (mean ± std, 5 seeds)"))
         df = pd.DataFrame(rows)
         g = df.groupby("Method")[["Accuracy", "Precision", "Recall", "F1"]]
         summary = g.mean().round(4).astype(str) + " ± " + g.std().round(4).astype(str)
-        st.dataframe(summary)
+
+        left, right = st.columns(2)
+        with left:
+            st.pyplot(accuracy_curves(hist, "Test accuracy (mean ± std, 5 seeds)"))
+        with right:
+            st.subheader("Mean ± std (5 seeds)")
+            st.dataframe(summary)
 
 # ------------------------------------------------------------------ tab 3
 with tab3:
