@@ -1,6 +1,5 @@
 # Federated Intrusion Detection Simulator
 
-CIS-315 Introduction to AI, term project (PIEAS). Author: Kashaf Ameen.
 
 A Streamlit app that simulates **federated learning for IoT intrusion detection**. The training data is split across several "clients" that never share raw data. Each client trains a Perceptron locally, and the server averages their weights (**FedAvg**) over several rounds. The result is compared against a single Perceptron trained on all the data together.
 
