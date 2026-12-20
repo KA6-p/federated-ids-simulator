@@ -1,14 +1,18 @@
 """
 federated.py
-Federated learning with FedAvg:
+Federated learning with FedAvg using a multi-layer perceptron (MLP):
   Client = holds private data and trains locally.
   Server = averages the clients' weights.
   FederatedSimulator = runs the rounds and records accuracy.
 """
 import numpy as np
-from perceptron import Perceptron
+from mlp import MLP
 from preprocessing import FederatedScaler
 from partitioner import iid_partition, non_iid_partition
+
+HIDDEN = (32, 16)       # two hidden layers: 39 -> 32 -> 16 -> 1
+LR = 0.05
+BATCH = 64
 
 
 class Client:
@@ -25,10 +29,10 @@ class Client:
     def apply_scaler(self, scaler):
         self.X = scaler.transform(self.X)
 
-    def train(self, w, b, epochs, batch_size):
+    def train(self, w, b, epochs, hidden, lr, batch_size):
         """Start from the global weights, train locally, return new weights."""
-        model = Perceptron(len(w), batch_size=batch_size,
-                           seed=int(self.rng.integers(1_000_000_000)))
+        model = MLP(self.X.shape[1], hidden, lr, batch_size,
+                    seed=int(self.rng.integers(1_000_000_000)))
         model.set_weights(w, b)
         model.fit_epochs(self.X, self.y, epochs)
         w_new, b_new = model.get_weights()
@@ -36,9 +40,10 @@ class Client:
 
 
 class Server:
-    def __init__(self, n_features):
-        self.w = np.zeros(n_features)
-        self.b = 0.0
+    def __init__(self, n_features, hidden, lr, batch_size, seed=0):
+        # the server creates the random starting weights every client begins from
+        start = MLP(n_features, hidden, lr, batch_size, seed)
+        self.w, self.b = start.get_weights()
 
     def get_weights(self):
         return self.w.copy(), self.b
@@ -53,7 +58,7 @@ class Server:
 class FederatedSimulator:
     def __init__(self, X_train, y_train, X_test, y_test, n_clients=5,
                  partition="iid", alpha=0.5, local_epochs=1,
-                 batch_size=32, seed=0):
+                 hidden=HIDDEN, lr=LR, batch_size=BATCH, seed=0):
         if partition == "iid":
             parts = iid_partition(len(X_train), n_clients, seed)
         else:
@@ -70,22 +75,27 @@ class FederatedSimulator:
 
         self.X_test = scaler.transform(X_test)   # test set stays on the server
         self.y_test = y_test
-        self.server = Server(X_train.shape[1])
+        self.n_features = X_train.shape[1]
+        self.hidden, self.lr, self.batch_size = hidden, lr, batch_size
         self.local_epochs = local_epochs
-        self.batch_size = batch_size
+        self.server = Server(self.n_features, hidden, lr, batch_size, seed)
+
+    def global_model(self):
+        """The current global MLP (server weights loaded into a model)."""
+        model = MLP(self.n_features, self.hidden, self.lr, self.batch_size)
+        model.set_weights(*self.server.get_weights())
+        return model
 
     def evaluate(self):
-        model = Perceptron(len(self.server.w))
-        model.set_weights(*self.server.get_weights())
-        return model.accuracy(self.X_test, self.y_test)
+        return self.global_model().accuracy(self.X_test, self.y_test)
 
     def run(self, rounds):
         """Returns the global model's test accuracy after each round."""
         history = []
         for _ in range(rounds):
             w, b = self.server.get_weights()
-            updates = [c.train(w, b, self.local_epochs, self.batch_size)
-                       for c in self.clients]
+            updates = [c.train(w, b, self.local_epochs, self.hidden,
+                               self.lr, self.batch_size) for c in self.clients]
             self.server.aggregate(updates)
             history.append(self.evaluate())
         return history

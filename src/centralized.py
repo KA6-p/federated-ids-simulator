@@ -1,18 +1,20 @@
 """
 centralized.py
-Baseline: one Perceptron trained on ALL training data pooled together.
+Baseline: one MLP trained on ALL training data pooled together.
 """
-from perceptron import Perceptron
+from mlp import MLP
 from preprocessing import FederatedScaler
+from federated import HIDDEN, LR, BATCH
 
 
 class CentralizedTrainer:
     def __init__(self, X_train, y_train, X_test, y_test,
-                 batch_size=32, seed=0):
+                 hidden=HIDDEN, lr=LR, batch_size=BATCH, seed=0):
         scaler = FederatedScaler().fit([FederatedScaler.local_stats(X_train)])
         self.X, self.y = scaler.transform(X_train), y_train
         self.X_test, self.y_test = scaler.transform(X_test), y_test
-        self.model = Perceptron(X_train.shape[1], batch_size=batch_size, seed=seed)
+        # same seed as the federated server -> same starting weights (fair comparison)
+        self.model = MLP(X_train.shape[1], hidden, lr, batch_size, seed)
 
     def run(self, epochs):
         """Returns test accuracy after each epoch."""

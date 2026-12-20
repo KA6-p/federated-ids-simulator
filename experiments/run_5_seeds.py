@@ -16,7 +16,6 @@ import pandas as pd
 from preprocessing import load_sample, split_train_test
 from federated import FederatedSimulator
 from centralized import CentralizedTrainer
-from perceptron import Perceptron
 from evaluation import compute_metrics
 from plots import accuracy_curves
 
@@ -27,9 +26,7 @@ METRICS = ["Accuracy", "Precision", "Recall", "F1"]
 
 
 def fed_predictions(sim):
-    model = Perceptron(len(sim.server.w))
-    model.set_weights(*sim.server.get_weights())
-    return model.predict(sim.X_test)
+    return sim.global_model().predict(sim.X_test)
 
 
 def main():

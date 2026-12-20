@@ -13,7 +13,6 @@ import streamlit as st
 from preprocessing import load_sample, split_train_test
 from federated import FederatedSimulator
 from centralized import CentralizedTrainer
-from perceptron import Perceptron
 from evaluation import compute_metrics, conf_matrix
 from plots import accuracy_curves, confusion_fig, client_sizes_fig
 
@@ -29,9 +28,7 @@ def get_data():
 
 
 def fed_predict(sim, X_scaled):
-    model = Perceptron(len(sim.server.w))
-    model.set_weights(*sim.server.get_weights())
-    return model.predict(X_scaled)
+    return sim.global_model().predict(X_scaled)
 
 
 def run_once(X, y, n_clients, rounds, local_epochs, partition, alpha, seed):
@@ -51,7 +48,7 @@ def run_once(X, y, n_clients, rounds, local_epochs, partition, alpha, seed):
 X, y, feature_names, data_path = get_data()
 st.title("Federated Intrusion Detection Simulator")
 st.caption(f"CICIoT2023 sample: {len(X):,} flows, {X.shape[1]} features "
-           f"({data_path}). Each client trains a Perceptron; the server averages "
+           f"({data_path}). Each client trains a multi-layer perceptron (MLP); the server averages "
            "their weights (FedAvg).")
 
 with st.sidebar:
